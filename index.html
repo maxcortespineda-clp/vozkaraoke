@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>VozKaraoke</title>
+<meta name="claude:search" content="Aplicación para cantantes aficionados: mide con el micrófono el rango de tu voz (nota más grave y más aguda) y recomienda canciones de karaoke que encajan con él, indicando cuántos semitonos subir o bajar el tono. Parecida a una prueba de rango vocal o a un buscador de canciones para karaoke.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#f6f3fb;--card:#fff;--ink:#1d1633;--mute:#6d6585;--line:#e4def2;--acc:#6a45f0;--hot:#e8315b;--ok:#17915f;--track:#ebe6f7;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#130e24;--card:#1e1736;--ink:#f1ecfc;--mute:#a79ec4;--line:#322a52;--acc:#9a82ff;--hot:#ff6b8b;--ok:#4cd39a;--track:#2a2247;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#130e24;--card:#1e1736;--ink:#f1ecfc;--mute:#a79ec4;--line:#322a52;--acc:#9a82ff;--hot:#ff6b8b;--ok:#4cd39a;--track:#2a2247;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:2rem;font-weight:800;margin:8px 0 4px;letter-spacing:-.02em}
+h2{font-size:1.15rem;margin:0 0 6px}
+p{margin:0 0 10px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+button,select{font:inherit}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:14px;padding:14px 18px;font-weight:700;width:100%;font-size:1.05rem;cursor:pointer}
+.btn.rec{background:var(--hot)}
+.btn.sec{background:transparent;color:var(--acc);border:2px solid var(--acc);margin-bottom:10px}
+.btn.sec:disabled{color:var(--ok);border-color:var(--ok);cursor:default}
+.link{background:none;border:0;color:var(--acc);text-decoration:underline;font-size:.9rem;padding:4px 0;cursor:pointer}
+.help{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px;font-size:.92rem}
+.help h3{margin:0 0 6px;font-size:1rem}
+.help ol{margin:6px 0 10px;padding-left:20px}
+.help li{margin-bottom:6px}
+.help b{word-break:break-all;font-weight:600}
+.help .warn{color:var(--hot);font-weight:600;margin-bottom:8px}
+.help button{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:8px 12px;font-weight:600;cursor:pointer;margin-top:8px}
+.help[hidden]{display:none}
+.btn:focus-visible,select:focus-visible,.chip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.live{text-align:center;margin:14px 0 4px}
+.note{font-size:4rem;font-weight:800;line-height:1;letter-spacing:-.03em}
+.hz{color:var(--mute);font-size:.9rem;min-height:1.3em}
+.scale{position:relative;height:46px;margin:14px 0 4px;background:var(--track);border-radius:12px;overflow:hidden}
+.scale i{position:absolute;top:0;bottom:0;display:block}
+.r-all{background:color-mix(in srgb,var(--acc) 35%,transparent)}
+.r-com{background:var(--acc)}
+.r-now{width:3px;background:var(--hot);box-shadow:0 0 8px var(--hot);display:none}
+.ticks{display:flex;justify-content:space-between;color:var(--mute);font-size:.75rem}
+.res{display:none;margin-top:12px;font-weight:600}
+.res b{color:var(--acc)}
+details{margin-top:12px;color:var(--mute);font-size:.9rem}
+summary{cursor:pointer}
+.man{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px}
+.man button{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:9px 14px;font-weight:600;cursor:pointer}
+.chips{display:flex;gap:8px;margin:8px 0 4px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:7px 14px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.song{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line)}
+.song:first-child{border-top:0}
+.t{font-weight:700}
+.a{color:var(--mute);font-size:.88rem}
+.sc{grid-row:span 2;text-align:right;font-weight:800;font-size:1.3rem;align-self:center}
+.sc small{display:block;font-size:.7rem;font-weight:400;color:var(--mute)}
+.bar{grid-column:1/3;height:6px;border-radius:6px;background:var(--track);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.tag{font-size:.85rem;margin-top:2px}
+.tag.ok{color:var(--ok)}
+.tag.hot{color:var(--hot);font-weight:600}
+.err{color:var(--hot);font-size:.9rem;min-height:1.2em}
+.foot{font-size:.8rem;color:var(--mute);margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+<h1>VozKaraoke 🎤</h1>
+<p>Mide el rango de tu voz y descubre qué canciones te van a lucir en el karaoke.</p>
+
+<section class="card" aria-labelledby="h-test">
+<h2 id="h-test">Mide tu voz</h2>
+<p>Pulsa Empezar y canta “aaa” desde tu nota más grave hasta la más aguda, y vuelve a bajar. Dos o tres veces, unos 15 segundos.</p>
+<button class="btn sec" id="perm">Permitir micrófono</button>
+<button class="btn" id="btn">Empezar</button>
+<div class="live"><div class="note" id="note">–</div><div class="hz" id="hz">&nbsp;</div></div>
+<div class="scale" id="scale" aria-label="Rango de tu voz"><i class="r-all" id="rAll"></i><i class="r-com" id="rCom"></i><i class="r-now" id="rNow"></i></div>
+<div class="ticks"><span>C2</span><span>C3</span><span>C4</span><span>C5</span><span>C6</span></div>
+<div class="err" id="err" role="status"></div>
+<button class="link" id="helpBtn">¿No funciona? Ver pasos para mi navegador</button>
+<div class="help" id="help" hidden></div>
+<div class="res" id="res"></div>
+<details><summary>¿Sin micrófono? Ajusta tu rango a mano</summary>
+<div class="man"><label>Grave <select id="mLo"></select></label><label>Agudo <select id="mHi"></select></label><button id="mGo">Aplicar</button></div>
+</details>
+</section>
+
+<section class="card" id="songsCard" style="display:none" aria-labelledby="h-songs">
+<h2 id="h-songs">Canciones para ti</h2>
+<p>Ordenadas por qué tan bien caben en tu zona cómoda.</p>
+<div class="chips"><button class="chip" data-f="all" aria-pressed="true">Todas</button><button class="chip" data-f="orig" aria-pressed="false">Sin cambiar el tono</button><button class="chip" data-f="hot" aria-pressed="false">Para lucirte</button></div>
+<div id="list"></div>
+</section>
+<p class="foot">Los rangos de las canciones son aproximados (tesitura de la melodía principal). Tu navegador te pedirá permiso para usar el micrófono; el audio se procesa en tu teléfono y no se envía a ningún lado.</p>
+</main>
+
+<script>
+const N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const nm=m=>N[((m%12)+12)%12]+(Math.floor(m/12)-1);
+const pm=s=>{const r=s.match(/^([A-G]#?)(\d)$/);return N.indexOf(r[1])+12*(+r[2]+1)};
+const $=id=>document.getElementById(id);
+const MIN=36,MAX=84,pct=m=>Math.max(0,Math.min(100,(m-MIN)/(MAX-MIN)*100));
+
+const RAW=`Hasta que te conocí|Juan Gabriel|A2|D4
+Se me olvidó otra vez|Juan Gabriel|A2|E4
+Amor eterno|Juan Gabriel|B2|F#4
+Bésame mucho|Consuelo Velázquez|A2|D4
+Sabor a mí|Álvaro Carrillo|A2|D4
+El rey|José Alfredo Jiménez|A2|E4
+Si no te hubieras ido|Marco Antonio Solís|A2|D4
+Vivir mi vida|Marc Anthony|A2|E4
+La camisa negra|Juanes|A2|C#4
+A Dios le pido|Juanes|B2|D4
+Rayando el sol|Maná|B2|F#4
+Color esperanza|Diego Torres|C3|G4
+Despacito|Luis Fonsi|C#3|F#4
+Bailando|Enrique Iglesias|D3|E4
+Hero|Enrique Iglesias|B2|G4
+Livin’ la vida loca|Ricky Martin|E3|A4
+Rosas|La Oreja de Van Gogh|A3|C5
+Let it be|The Beatles|C3|G4
+Yesterday|The Beatles|C3|F4
+Hey Jude|The Beatles|A2|F4
+Imagine|John Lennon|C3|F4
+Stand by me|Ben E. King|A2|D4
+My way|Frank Sinatra|B2|E4
+Fly me to the moon|Frank Sinatra|C3|F4
+Sweet Caroline|Neil Diamond|B2|F#4
+Hallelujah|Leonard Cohen|B2|E4
+Wonderwall|Oasis|E3|G4
+Hotel California|Eagles|B2|B4
+Careless whisper|George Michael|F3|G4
+Billie Jean|Michael Jackson|F#3|B4
+Perfect|Ed Sheeran|B2|G#4
+Thinking out loud|Ed Sheeran|C3|G4
+Shape of you|Ed Sheeran|C#3|A4
+Just the way you are|Bruno Mars|D3|A4
+Uptown funk|Bruno Mars|F3|G4
+Don’t stop believin’|Journey|D3|B4
+Livin’ on a prayer|Bon Jovi|F#3|B4
+Don’t stop me now|Queen|F3|C5
+Zombie|The Cranberries|G3|D5
+Rolling in the deep|Adele|G3|C5
+Someone like you|Adele|G3|A5
+Bad guy|Billie Eilish|G3|A4
+I will always love you|Whitney Houston|A3|E5`;
+const SONGS=RAW.split("\n").map(l=>{const [t,a,lo,hi]=l.split("|");return{t,a,lo:pm(lo),hi:pm(hi)}});
+
+let range=null,filter="all";
+
+/* Detección de tono (algoritmo YIN) */
+function yin(buf,sr){
+  let e=0;for(let i=0;i<buf.length;i++)e+=buf[i]*buf[i];
+  if(Math.sqrt(e/buf.length)<0.012)return null;
+  const H=buf.length>>1,d=new Float32Array(H);
+  for(let t=1;t<H;t++){let s=0;for(let i=0;i<H;i++){const x=buf[i]-buf[i+t];s+=x*x}d[t]=s}
+  let run=0;d[0]=1;
+  for(let t=1;t<H;t++){run+=d[t];d[t]=run?d[t]*t/run:1}
+  for(let t=Math.max(2,Math.floor(sr/1100));t<H-1;t++){
+    if(d[t]<0.12){
+      while(t+1<H-1&&d[t+1]<d[t])t++;
+      const a=d[t-1],b=d[t],c=d[t+1],den=a-2*b+c;
+      return sr/(t+(den?0.5*(a-c)/den:0));
+    }
+  }
+  return null;
+}
+
+let ctx,stream,an,raf,samples=[],rec=false,last=0;
+async function start(){
+  $("err").textContent="";
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  }catch(e){
+    $("err").textContent="No pude acceder al micrófono. Sigue los pasos de abajo o ajusta tu rango a mano.";
+    showHelp();
+    return;
+  }
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const src=ctx.createMediaStreamSource(stream);
+  an=ctx.createAnalyser();an.fftSize=2048;src.connect(an);
+  samples=[];rec=true;$("btn").textContent="Terminar";$("btn").classList.add("rec");
+  $("res").style.display="none";
+  loop();
+}
+function loop(){
+  if(!rec)return;
+  raf=requestAnimationFrame(loop);
+  const now=performance.now();if(now-last<50)return;last=now;
+  const buf=new Float32Array(an.fftSize);an.getFloatTimeDomainData(buf);
+  const f=yin(buf,ctx.sampleRate);
+  if(f&&f>60&&f<1100){
+    const m=69+12*Math.log2(f/440);
+    samples.push(m);
+    $("note").textContent=nm(Math.round(m));
+    $("hz").textContent=Math.round(f)+" Hz";
+    const n=$("rNow");n.style.display="block";n.style.left=pct(m)+"%";
+  }else{
+    $("hz").textContent="Escuchando…";
+  }
+}
+function stop(){
+  rec=false;cancelAnimationFrame(raf);
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(ctx)ctx.close();
+  $("btn").textContent="Medir de nuevo";$("btn").classList.remove("rec");
+  $("rNow").style.display="none";
+  if(samples.length<40){
+    $("err").textContent="Escuché muy poco. Acércate al micrófono y canta más fuerte una vocal sostenida.";
+    return;
+  }
+  const s=samples.slice().sort((a,b)=>a-b);
+  const q=p=>s[Math.floor((s.length-1)*p)];
+  setRange(Math.round(q(0.05)),Math.round(q(0.95)));
+}
+$("btn").onclick=()=>rec?stop():start();
+
+function setRange(lo,hi){
+  if(hi-lo<5){$("err").textContent="Tu rango salió muy corto. Intenta cantar de lo más grave a lo más agudo que puedas.";return}
+  const m=hi-lo>=10?2:0;
+  range={lo,hi,clo:lo+m,chi:hi-m};
+  try{localStorage.setItem("vk-range",JSON.stringify([lo,hi]))}catch(e){}
+  paint();
+}
+function paint(){
+  const r=range;
+  $("rAll").style.left=pct(r.lo)+"%";$("rAll").style.width=(pct(r.hi)-pct(r.lo))+"%";
+  $("rCom").style.left=pct(r.clo)+"%";$("rCom").style.width=(pct(r.chi)-pct(r.clo))+"%";
+  const oct=((r.hi-r.lo)/12).toFixed(1).replace(".",",");
+  const res=$("res");res.style.display="block";
+  res.innerHTML=`Tu rango: <b>${nm(r.lo)} – ${nm(r.hi)}</b> (${oct} octavas). Zona cómoda: <b>${nm(r.clo)} – ${nm(r.chi)}</b>.`;
+  $("songsCard").style.display="block";
+  render();
+}
+
+/* Cruce de tu zona cómoda con la tesitura de cada canción */
+function match(s){
+  const r=range,span=s.hi-s.lo;let best=null;
+  for(let k=-7;k<=7;k++){
+    const ov=Math.max(0,Math.min(s.hi+k,r.chi)-Math.max(s.lo+k,r.clo))/span;
+    const score=ov*100-Math.abs(k)*1.5;
+    if(!best||score>best.score+0.01)best={k,ov,score};
+  }
+  const hot=best.ov>=0.97&&(s.hi+best.k)>=r.chi-2;
+  return{...s,...best,hot,score:Math.max(0,Math.round(best.score))};
+}
+function render(){
+  let L=SONGS.map(match).filter(x=>x.ov>=0.6);
+  if(filter==="orig")L=L.filter(x=>x.k===0&&x.ov>=0.97);
+  if(filter==="hot")L=L.filter(x=>x.hot);
+  L.sort((a,b)=>b.score-a.score);
+  $("list").innerHTML=L.length?L.slice(0,15).map(x=>{
+    const shift=x.k===0?"Tono original":(x.k>0?"Súbela ":"Bájala ")+Math.abs(x.k)+(Math.abs(x.k)===1?" semitono":" semitonos");
+    const tag=x.hot?`<div class="tag hot">🔥 Llega a tu zona alta: te va a lucir</div>`:(x.ov>=0.97?`<div class="tag ok">Cabe completa en tu zona cómoda</div>`:`<div class="tag">Alguna nota queda en el borde de tu rango</div>`);
+    return `<div class="song"><div><div class="t">${x.t}</div><div class="a">${x.a} · ${nm(x.lo)}–${nm(x.hi)} · ${shift}</div>${tag}</div><div class="sc">${Math.round(x.ov*100)}%<small>encaje</small></div><div class="bar"><i style="width:${Math.round(x.ov*100)}%"></i></div></div>`;
+  }).join(""):`<p>Ninguna canción cumple este filtro con tu rango actual. Prueba con “Todas”.</p>`;
+}
+document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
+  filter=c.dataset.f;
+  document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===c));
+  if(range)render();
+});
+
+/* Permiso de micrófono */
+const pBtn=$("perm");
+const APP='https://claude.ai/artifact/1GzJBQN2y8zAnKWLdp8aAX';
+function detect(){
+  if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())return 'app';
+  const u=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),and=/Android/.test(u);
+  if(/FBAN|FBAV|Instagram|MicroMessenger|Snapchat|TikTok|Twitter|LinkedInApp/i.test(u)||u.includes('; wv)')||(ios&&!/Safari/.test(u)))return 'inapp';
+  if(/SamsungBrowser/.test(u))return 'samsung';
+  if(/EdgA|EdgiOS|Edg[/]/.test(u))return ios?'edgeI':and?'edgeA':'edgeD';
+  if(/OPR[/]|OPT[/]/.test(u))return 'opera';
+  if(/Firefox|FxiOS/.test(u))return ios?'firefoxI':and?'firefoxA':'firefoxD';
+  if(/Chrome|CriOS/.test(u))return ios?'chromeI':and?'chromeA':'chromeD';
+  if(/Safari/.test(u))return ios?'safariI':'safariD';
+  return 'other';
+}
+const a3=n=>`Si sigue sin funcionar: Ajustes del teléfono › Aplicaciones › ${n} › Permisos › Micrófono › Permitir solo mientras la app está en uso.`;
+const i3=n=>[`Abre Ajustes del iPhone y baja hasta ${n}.`,'Activa el interruptor Micrófono.',`Vuelve a ${n}, recarga la página y pulsa Permitir micrófono.`];
+const RE='Vuelve aquí, recarga la página y pulsa Permitir micrófono.';
+const d3=n=>['Haz clic en el ícono a la izquierda de la dirección (candado o ajustes).','Activa el interruptor Micrófono o entra en Configuración del sitio › Micrófono › Permitir.','Recarga la página (F5) y pulsa Permitir micrófono.'];
+const GUIDE={
+ inapp:['un navegador integrado',['Estás en el navegador interno de otra app (Claude, Instagram, WhatsApp, Facebook...). Ese navegador casi nunca deja usar el micrófono ni muestra el candado.','Copia el enlace de abajo y pégalo en Chrome (Android) o en Safari (iPhone).','Ya en Chrome o Safari, pulsa Permitir micrófono y elige Permitir.','Si ya no aparece el aviso, toca ¿No funciona? Ver pasos para ver las instrucciones de ese navegador.']],
+ chromeA:['Chrome (Android)',['Toca el ícono a la izquierda de la dirección (puede verse como un candado o como dos rayitas de ajustes). Si no lo ves, toca los tres puntos ⋮ › Configuración › Configuración del sitio › Micrófono.','Entra en Permisos › Micrófono y elige Permitir. Si esta página aparece en Bloqueado, tócala y cámbiala a Permitir.',a3('Chrome'),RE]],
+ samsung:['Samsung Internet',['Toca el menú ≡ (abajo a la derecha) › Ajustes › Sitios y descargas › Permisos del sitio › Micrófono.','Busca esta página y elige Permitir. Si el interruptor general está apagado, enciéndelo.',a3('Samsung Internet'),RE]],
+ firefoxA:['Firefox (Android)',['Toca el candado a la izquierda de la dirección › Permisos › Micrófono y elige Permitir. Si no lo ves: menú ⋮ › Ajustes › Permisos del sitio › Micrófono.',a3('Firefox'),RE]],
+ edgeA:['Edge (Android)',['Toca los tres puntos ⋯ › Ajustes › Permisos del sitio › Micrófono.','Busca esta página y elige Permitir.',a3('Edge'),RE]],
+ opera:['Opera',['Toca el menú de Opera › Ajustes › Configuración del sitio › Micrófono.','Elige Permitir para esta página.',a3('Opera'),RE]],
+ safariI:['Safari (iPhone)',['Toca aA a la izquierda de la dirección › Configuración del sitio web › Micrófono › Permitir.','Si no aparece aA o sigue bloqueado: Ajustes del iPhone › Apps › Safari › Micrófono (en iOS anteriores: Ajustes › Safari › Micrófono) y elige Preguntar o Permitir.','Vuelve a Safari, recarga la página y pulsa Permitir micrófono.']],
+ chromeI:['Chrome (iPhone)',i3('Chrome')],
+ firefoxI:['Firefox (iPhone)',i3('Firefox')],
+ edgeI:['Edge (iPhone)',i3('Edge')],
+ chromeD:['Chrome (computadora)',d3()],
+ edgeD:['Edge (computadora)',d3()],
+ firefoxD:['Firefox (computadora)',['Haz clic en el candado a la izquierda de la dirección.','En Permisos, quita el bloqueo del Micrófono (usa la X junto al permiso bloqueado).','Recarga la página y pulsa Permitir micrófono.']],
+ safariD:['Safari (Mac)',['En la barra de menús abre Safari › Ajustes › Sitios web › Micrófono.','Busca esta página y elige Permitir.','Recarga la página y pulsa Permitir micrófono.']],
+ app:['la app VozKaraoke',['Abre Ajustes del teléfono › Aplicaciones › VozKaraoke › Permisos.','Toca Micrófono y elige Permitir solo mientras la app está en uso.','Vuelve a VozKaraoke y pulsa Permitir micrófono.']],
+ other:['tu navegador',['Busca en la barra de direcciones un ícono de candado, de ajustes o de micrófono, tócalo y elige Permisos › Micrófono › Permitir.','Si no lo encuentras: menú del navegador › Ajustes › Permisos del sitio › Micrófono.','Revisa también Ajustes del teléfono › Aplicaciones › tu navegador › Permisos › Micrófono.',RE]]
+};
+function showHelp(){
+  const k=detect(),g=GUIDE[k],el=$('help');
+  let h=`<h3>Activar el micrófono en ${g[0]}</h3>`;
+  if(k!=='inapp'&&window.self!==window.top)h+=`<div class='warn'>Esta página se ve dentro de otra pantalla, y eso puede bloquear el micrófono aunque aceptes. Lo más seguro es abrirla directo en tu navegador con el enlace de abajo.</div>`;
+  h+=`<ol>${g[1].map(s=>`<li>${s}</li>`).join('')}</ol>${k==='app'?'':`<div>Enlace: <b>${APP}</b></div><button id='cp'>Copiar enlace</button>`}`;
+  el.innerHTML=h;el.hidden=false;
+  if($('cp'))$('cp').onclick=async()=>{try{await navigator.clipboard.writeText(APP);$('cp').textContent='Enlace copiado ✓'}catch(e){$('cp').textContent='Mantén pulsado el enlace para copiarlo'}};
+}
+$('helpBtn').onclick=()=>{$('help').hidden?showHelp():($('help').hidden=true)};
+if(detect()==='inapp')showHelp();
+function permUI(st){
+  pBtn.dataset.st=st;
+  if(st==="granted"){pBtn.textContent="Micrófono permitido ✓";pBtn.disabled=true;$("err").textContent=""}
+  else if(st==="denied"){pBtn.textContent="Micrófono bloqueado: cómo activarlo";pBtn.disabled=false}
+  else{pBtn.textContent="Permitir micrófono";pBtn.disabled=false}
+}
+pBtn.onclick=async()=>{
+  if(pBtn.dataset.st==="denied"){
+    showHelp();
+    return;
+  }
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({audio:true});
+    s.getTracks().forEach(t=>t.stop());
+    permUI("granted");
+  }catch(e){
+    permUI("denied");
+    $("err").textContent="No se concedió el permiso. Sigue los pasos de abajo o ajusta tu rango a mano.";
+    showHelp();
+  }
+};
+if(navigator.permissions&&navigator.permissions.query){
+  navigator.permissions.query({name:"microphone"}).then(p=>{permUI(p.state);p.onchange=()=>permUI(p.state)}).catch(()=>{});
+}
+
+/* Ajuste manual */
+for(let m=36;m<=84;m++){["mLo","mHi"].forEach(id=>{const o=document.createElement("option");o.value=m;o.textContent=nm(m);$(id).appendChild(o)})}
+$("mLo").value=45;$("mHi").value=69;
+$("mGo").onclick=()=>{$("err").textContent="";setRange(+$("mLo").value,+$("mHi").value)};
+
+try{const v=JSON.parse(localStorage.getItem("vk-range")||"null");if(v&&v.length===2){$("mLo").value=v[0];$("mHi").value=v[1];setRange(v[0],v[1])}}catch(e){}
+</script>
+</body>
+</html>
